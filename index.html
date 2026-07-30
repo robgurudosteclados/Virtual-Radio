@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0d">
+<meta name="description" content="Rádio virtual estilo micro-system, com equalizador neon, para tocar seus MP3s locais.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>AURA · Micro Hi-Fi System XR-9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --metal-hi:#3a3a44;
+    --metal-lo:#101014;
+    --chassis:#1a1a20;
+    --panel:#0e0e12;
+    --cyan:#00e6ff;
+    --magenta:#ff2ec4;
+    --amber:#ffb238;
+    --lcd-bg:#04150e;
+    --lcd-fg:#7dffb8;
+    --lcd-fg-dim:#1f6b4a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px 12px;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(0,230,255,.16) 0%, transparent 42%),
+      radial-gradient(circle at 82% 78%, rgba(255,46,196,.16) 0%, transparent 45%),
+      radial-gradient(ellipse at 50% -10%, #26262e 0%, #0a0a0d 55%, #050506 100%);
+    font-family:'Rajdhani',sans-serif;
+    color:#cfd3d8;
+    transition:background 1s ease;
+  }
+  body.lit{
+    background:
+      radial-gradient(circle at 18% 10%, rgba(0,230,255,.32) 0%, transparent 46%),
+      radial-gradient(circle at 84% 82%, rgba(255,46,196,.32) 0%, transparent 48%),
+      radial-gradient(circle at 50% 100%, rgba(255,178,56,.10) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% -10%, #2c2c36 0%, #0a0a0d 55%, #050506 100%);
+  }
+
+  .unit{
+    width:100%;
+    max-width:460px;
+    background:
+      linear-gradient(155deg, var(--metal-hi) 0%, #232329 12%, var(--chassis) 40%, #131317 100%);
+    border-radius:22px;
+    padding:16px 16px 20px;
+    box-shadow:
+      0 30px 60px -20px rgba(0,0,0,.8),
+      inset 0 1px 0 rgba(255,255,255,.08),
+      inset 0 -2px 6px rgba(0,0,0,.6),
+      0 0 0 1px #050506;
+    position:relative;
+    border:1px solid #050506;
+    transition:box-shadow .6s ease, filter .5s ease;
+    overflow:hidden;
+  }
+  .unit::before{
+    content:"";
+    position:absolute;inset:-2px;
+    border-radius:24px;
+    padding:2px;
+    background:conic-gradient(from 0deg, var(--cyan), var(--magenta), var(--amber), var(--cyan));
+    -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask-composite:exclude;
+    opacity:0;
+    filter:blur(1.5px);
+    transition:opacity .6s ease;
+    animation:spinBorder 6s linear infinite;
+    pointer-events:none;
+  }
+  .unit.playing::before{opacity:.9;}
+  .unit:not(.off):not(.playing)::before{opacity:.35;}
+  @keyframes spinBorder{to{transform:rotate(360deg);}}
+  .unit:not(.off){
+    box-shadow:
+      0 30px 70px -18px rgba(0,0,0,.85),
+      inset 0 1px 0 rgba(255,255,255,.1),
+      inset 0 -2px 6px rgba(0,0,0,.6),
+      0 0 40px -6px rgba(0,230,255,.35),
+      0 0 70px -10px rgba(255,46,196,.28);
+  }
+  .unit.off{filter:grayscale(.6) brightness(.55);}
+  .unit.off .lcd, .unit.off .grille, .unit.off .knob-track, .unit.off .transport button{
+    pointer-events:none;
+  }
+
+  /* brand row */
+  .brandrow{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:2px 4px 14px;
+  }
+  .brand{
+    font-family:'Orbitron',sans-serif;
+    font-weight:900;
+    letter-spacing:3px;
+    font-size:15px;
+    background:linear-gradient(90deg,var(--cyan),#e8faff 40%,var(--magenta));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 18px rgba(0,230,255,.25);
+  }
+  .brand small{
+    display:block;font-family:'Rajdhani',sans-serif;font-weight:600;
+    letter-spacing:4px;font-size:8.5px;color:#7c828c;-webkit-text-fill-color:#7c828c;
+    margin-top:2px;
+  }
+  .power-btn{
+    width:34px;height:34px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #3a3a42, #101013 75%);
+    border:1px solid #000;
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.15), 0 2px 4px rgba(0,0,0,.6);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .power-btn svg{width:14px;height:14px;}
+  .power-led{
+    position:absolute;top:8px;right:8px;width:6px;height:6px;border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 6px 1px var(--amber);
+  }
+  .unit:not(.off) .power-led{background:#48ffa0;box-shadow:0 0 8px 2px #48ffa0;}
+
+  /* grilles */
+  .grille{
+    width:46px;height:46px;border-radius:10px;
+    background:
+      repeating-linear-gradient(90deg, #050506 0 2px, #0d0d10 2px 4px);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.8), inset 0 0 0 1px #000;
+    position:relative;overflow:hidden;flex:0 0 auto;
+  }
+  .grille::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(circle at 50% 50%, currentColor 0%, transparent 72%);
+    opacity:.75;filter:blur(5px) brightness(1.6);
+    animation:pulseGrille 2s ease-in-out infinite;
+  }
+  .grille::before{
+    content:"";position:absolute;inset:-6px;border-radius:12px;
+    box-shadow:0 0 18px 3px currentColor;
+    opacity:.5;filter:blur(1px);
+    animation:pulseGrille 2s ease-in-out infinite;
+  }
+  .grille.l{color:var(--cyan);}
+  .grille.r{color:var(--magenta);}
+  .unit.off .grille::after, .unit.off .grille::before{animation:none;opacity:0;}
+  .unit.playing .grille::after, .unit.playing .grille::before{animation-duration:.75s;}
+  @keyframes pulseGrille{0%,100%{opacity:.4;}50%{opacity:1;}}
+
+  .brandwrap{display:flex;align-items:center;gap:10px;}
+
+  /* screen panel */
+  .panel{
+    background:linear-gradient(180deg,#08080a,#0c0c0f);
+    border-radius:14px;
+    padding:12px 12px 10px;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.9), inset 0 0 0 1px #000;
+  }
+
+  canvas#viz{
+    width:100%;height:64px;display:block;border-radius:6px;background:#020203;
+    box-shadow:inset 0 0 0 1px #000;
+  }
+
+  .lcd{
+    margin-top:10px;
+    background:radial-gradient(120% 140% at 10% 0%, #0a3626 0%, var(--lcd-bg) 60%);
+    border-radius:8px;
+    padding:10px 12px 9px;
+    box-shadow:inset 0 0 0 1px #000, inset 0 2px 10px rgba(0,0,0,.7), 0 0 22px -4px rgba(125,255,184,.35);
+    font-family:'Share Tech Mono',monospace;
+    color:var(--lcd-fg);
+    position:relative;
+    min-height:64px;
+  }
+  .lcd .row1{
+    display:flex;justify-content:space-between;font-size:10px;letter-spacing:1px;
+    color:var(--lcd-fg-dim);margin-bottom:4px;
+  }
+  .lcd .row1 span.on{color:var(--lcd-fg);text-shadow:0 0 6px var(--lcd-fg);}
+  .marquee{
+    overflow:hidden;white-space:nowrap;position:relative;height:22px;
+  }
+  .marquee-inner{
+    display:inline-block;font-size:16px;font-weight:bold;letter-spacing:1px;
+    text-shadow:0 0 6px rgba(125,255,184,.95), 0 0 16px rgba(125,255,184,.55);
+    padding-left:0;
+    will-change:transform;
+  }
+  .artist-line{
+    font-size:11px;color:var(--lcd-fg-dim);margin-top:2px;letter-spacing:1px;
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  }
+  .lcd .time{
+    display:flex;justify-content:space-between;font-size:10px;margin-top:8px;
+    color:var(--lcd-fg-dim);letter-spacing:1px;
+  }
+  .lcd .time span.now{color:var(--lcd-fg);}
+
+  .seek{
+    -webkit-appearance:none;appearance:none;width:100%;height:4px;margin-top:4px;
+    background:linear-gradient(90deg,var(--lcd-fg) var(--pct,0%), #103425 0%);
+    border-radius:3px;outline:none;cursor:pointer;
+  }
+  .seek::-webkit-slider-thumb{
+    -webkit-appearance:none;width:10px;height:10px;border-radius:50%;
+    background:var(--lcd-fg);box-shadow:0 0 6px var(--lcd-fg);
+    margin-top:0;border:none;
+  }
+  .seek::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--lcd-fg);border:none;box-shadow:0 0 6px var(--lcd-fg);}
+  .seek::-moz-range-track{height:4px;background:#103425;border-radius:3px;}
+
+  /* controls row */
+  .controls{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-top:16px;gap:10px;
+  }
+  .transport{display:flex;align-items:center;gap:10px;}
+  .transport button{
+    width:42px;height:42px;border-radius:50%;
+    background:linear-gradient(160deg,#37373f,#17171b 70%);
+    border:1px solid #050506;
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.12), 0 3px 6px rgba(0,0,0,.6);
+    color:#dfe3e8;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .transport button:active{transform:translateY(1px);}
+  .transport button svg{width:16px;height:16px;fill:currentColor;}
+  .transport .play{
+    width:52px;height:52px;
+    background:linear-gradient(160deg,#2a2a30,#0e0e11 70%);
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.15), 0 0 0 2px rgba(0,230,255,.35), 0 4px 10px rgba(0,0,0,.7), 0 0 20px -2px rgba(0,230,255,.55);
+  }
+  .transport .play svg{width:20px;height:20px;color:var(--cyan);filter:drop-shadow(0 0 6px var(--cyan));}
+  .mini-toggle{
+    width:30px;height:30px;font-size:9px;font-weight:700;letter-spacing:.5px;
+    color:#7c828c;background:#101013;border-radius:50%;
+    border:1px solid #050506;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:inset 0 1px 2px rgba(0,0,0,.6);
+  }
+  .mini-toggle.active{color:#0b0b0d;background:linear-gradient(160deg,var(--cyan),#0aa9c2);box-shadow:0 0 10px rgba(0,230,255,.6);}
+
+  /* volume knob */
+  .volwrap{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .knob-track{
+    width:56px;height:56px;border-radius:50%;
+    background:
+      radial-gradient(circle at 35% 30%, #45454e, #131316 70%);
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.15), 0 4px 10px rgba(0,0,0,.7), inset 0 -3px 6px rgba(0,0,0,.6), 0 0 14px -2px rgba(255,178,56,.5);
+    position:relative;touch-action:none;cursor:grab;
+  }
+  .knob-track:active{cursor:grabbing;}
+  .knob-indicator{
+    position:absolute;top:5px;left:50%;width:3px;height:14px;
+    background:var(--amber);border-radius:2px;
+    transform-origin:50% 23px;
+    box-shadow:0 0 9px var(--amber), 0 0 16px rgba(255,178,56,.6);
+  }
+  .knob-label{font-size:9px;letter-spacing:2px;color:#7c828c;font-weight:600;}
+
+  /* playlist */
+  .deck-label{
+    display:flex;justify-content:space-between;align-items:baseline;
+    margin:16px 2px 6px;font-size:10px;letter-spacing:2px;color:#7c828c;font-weight:700;
+  }
+  .deck-label span.count{color:var(--cyan);}
+
+  .loadbtn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;padding:10px;border-radius:9px;
+    background:linear-gradient(180deg,#26262c,#151519);
+    border:1px dashed #454550;color:#c9cdd3;font-family:'Rajdhani',sans-serif;
+    font-weight:700;letter-spacing:1.5px;font-size:12.5px;cursor:pointer;
+    margin-bottom:8px;
+  }
+  .loadbtn svg{width:15px;height:15px;color:var(--magenta);}
+
+  .playlist{
+    max-height:190px;overflow-y:auto;
+    border-radius:9px;background:#0a0a0d;box-shadow:inset 0 0 0 1px #000;
+  }
+  .playlist::-webkit-scrollbar{width:6px;}
+  .playlist::-webkit-scrollbar-thumb{background:#2a2a30;border-radius:3px;}
+  .track{
+    display:flex;align-items:center;gap:8px;padding:8px 10px;
+    border-bottom:1px solid #131316;cursor:pointer;font-size:12.5px;color:#a8adb4;
+  }
+  .track:last-child{border-bottom:none;}
+  .track .idx{width:18px;font-family:'Share Tech Mono',monospace;font-size:10px;color:#5b606a;}
+  .track .meta{flex:1;min-width:0;}
+  .track .meta .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6dade;font-weight:600;}
+  .track .meta .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;color:#5b606a;}
+  .track.active{background:linear-gradient(90deg, rgba(0,230,255,.18), rgba(255,46,196,.12)); box-shadow:inset 3px 0 0 var(--cyan);}
+  .track.active .idx, .track.active .t{color:var(--cyan);text-shadow:0 0 8px rgba(0,230,255,.7);}
+  .track .bars{width:12px;height:12px;display:flex;align-items:flex-end;gap:1.5px;opacity:0;}
+  .track.active .bars{opacity:1;}
+  .track .bars i{width:2px;background:var(--cyan);display:block;animation:eqmini 1s ease-in-out infinite;}
+  .track .bars i:nth-child(2){animation-delay:.15s;}
+  .track .bars i:nth-child(3){animation-delay:.3s;}
+  @keyframes eqmini{0%,100%{height:3px;}50%{height:12px;}}
+
+  .empty{
+    padding:22px 10px;text-align:center;color:#4c5158;font-size:12px;letter-spacing:.5px;
+  }
+
+  input[type=file]{display:none;}
+
+  @media (max-width:380px){
+    .transport button{width:38px;height:38px;}
+    .transport .play{width:48px;height:48px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="unit off" id="unit">
+  <div class="power-led"></div>
+
+  <div class="brandrow">
+    <div class="brandwrap">
+      <div class="grille l"></div>
+      <div class="brand">AURA<small>MICRO&nbsp;HI-FI&nbsp;·&nbsp;XR-9</small></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="grille r"></div>
+      <div class="power-btn" id="powerBtn" title="Ligar/Desligar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v9"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <canvas id="viz"></canvas>
+
+    <div class="lcd">
+      <div class="row1">
+        <span id="lcdStatus">STANDBY</span>
+        <span id="lcdTrackNo">TRACK --/--</span>
+      </div>
+      <div class="marquee"><div class="marquee-inner" id="titleText">CARREGUE SUAS MÚSICAS</div></div>
+      <div class="artist-line" id="artistText">toque o botão abaixo para começar</div>
+      <input type="range" class="seek" id="seek" value="0" min="0" max="100" step="0.1">
+      <div class="time"><span class="now" id="curTime">00:00</span><span id="durTime">00:00</span></div>
+    </div>
+
+    <div class="controls">
+      <div class="volwrap">
+        <div class="knob-track" id="knob">
+          <div class="knob-indicator" id="knobIndicator"></div>
+        </div>
+        <div class="knob-label">VOLUME</div>
+      </div>
+
+      <div class="transport">
+        <button id="prevBtn" title="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM20 6L9 12l11 6z"/></svg></button>
+        <button class="play" id="playBtn" title="Tocar/Pausar"><svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+        <button id="nextBtn" title="Próxima"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM4 6l11 6-11 6z"/></svg></button>
+      </div>
+
+      <div class="volwrap">
+        <div style="display:flex;gap:6px;">
+          <div class="mini-toggle" id="shuffleBtn" title="Aleatório">RND</div>
+          <div class="mini-toggle" id="repeatBtn" title="Repetir">RPT</div>
+        </div>
+        <div class="knob-label">MODO</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="deck-label">
+    <span>PLAYLIST</span>
+    <span><span class="count" id="trackCount">0</span> faixas carregadas</span>
+  </div>
+
+  <label class="loadbtn" for="fileInput">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    CARREGAR MÚSICAS DO CELULAR
+  </label>
+  <input type="file" id="fileInput" accept="audio/*" multiple>
+
+  <div class="playlist" id="playlist">
+    <div class="empty">nenhuma faixa carregada ainda</div>
+  </div>
+</div>
+
+<script src="./app.js" defer></script>
+</body>
+</html>
